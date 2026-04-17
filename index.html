@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BEAUTY LUXE | Premium Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap');
+        body { font-family: 'Montserrat', sans-serif; background: #fff; color: #000; }
+        .sidebar { transition: 0.4s ease; transform: translateX(-100%); z-index: 1000; }
+        .sidebar.open { transform: translateX(0); }
+        .page { display: none; }
+        .page.active { display: block; }
+        .btn-black { background: #000; color: #fff; text-transform: uppercase; font-weight: 700; padding: 15px; width: 100%; transition: 0.3s; }
+        .btn-black:hover { opacity: 0.8; }
+        input { border: 1px solid #e5e7eb; padding: 12px; border-radius: 4px; outline: none; }
+        .hero-banner { background: #fce4ec; min-height: 400px; display: flex; align-items: center; justify-content: space-around; padding: 20px; }
+        #product-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 2000; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar" class="sidebar fixed inset-y-0 left-0 w-full max-w-[300px] bg-white shadow-2xl overflow-y-auto">
+        <div class="p-6 flex justify-between items-center border-b">
+            <span class="text-xl font-bold italic">BEAUTY LUXE</span>
+            <button onclick="toggleSidebar()" class="text-3xl">&times;</button>
+        </div>
+        <nav class="p-6 space-y-6 text-lg">
+            <div onclick="showPage('home'); toggleSidebar()" class="cursor-pointer font-medium border-b pb-2">главная</div>
+            <div>
+                <div onclick="toggleSub('sub-cat')" class="flex justify-between items-center cursor-pointer border-b pb-2">каталог <i class="fas fa-chevron-down text-sm"></i></div>
+                <div id="sub-cat" class="hidden pl-4 mt-4 space-y-4 text-gray-600">
+                    <p onclick="filterCategory('all'); toggleSidebar()" class="cursor-pointer">все товары</p>
+                    <p onclick="filterCategory('perfume'); toggleSidebar()" class="cursor-pointer">парфюмерия</p>
+                    <p onclick="filterCategory('decore'); toggleSidebar()" class="cursor-pointer">макияж</p>
+                    <p onclick="filterCategory('care'); toggleSidebar()" class="cursor-pointer">уход</p>
+                    <p onclick="filterCategory('hair'); toggleSidebar()" class="cursor-pointer">волосы</p>
+                </div>
+            </div>
+            <div onclick="filterCategory('new'); toggleSidebar()" class="cursor-pointer border-b pb-2">новинки</div>
+            <div onclick="filterCategory('sale'); toggleSidebar()" class="cursor-pointer border-b pb-2 text-red-500">акции %</div>
+            <div class="cursor-pointer border-b pb-2">бренды</div>
+            <div class="cursor-pointer border-b pb-2">магазины</div>
+            <div onclick="showPage('profile'); toggleSidebar()" class="cursor-pointer font-bold text-black pt-4">войти / регистрация</div>
+        </nav>
+    </div>
+
+    <header class="sticky top-0 bg-white z-50 border-b">
+        <div class="container mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <div class="relative">
+                    <input type="text" id="main-search" onkeyup="searchProducts()" placeholder="Поиск товаров..." class="bg-gray-100 border-none py-1 px-4 rounded-full text-sm w-32 md:w-64">
+                </div>
+            </div>
+            <h1 class="text-2xl font-bold cursor-pointer italic" onclick="showPage('home')">BEAUTY LUXE</h1>
+            <div class="flex items-center gap-4">
+                <button onclick="showPage('favorites')"><i class="far fa-heart text-xl"></i></button>
+                <button onclick="showPage('cart')" class="relative">
+                    <i class="fas fa-shopping-bag text-xl"></i>
+                    <span id="cart-count" class="absolute -top-2 -right-2 bg-black text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="home" class="page active">
+            <div class="hero-banner">
+                <div>
+                    <h2 class="text-4xl font-bold mb-4">Banana <br> Republic</h2>
+                    <p class="text-gray-600 mb-6">прохладный горный воздух или <br> букет свежих пионов</p>
+                    <button class="border-b-2 border-black font-bold uppercase text-xs">узнать подробнее &rarr;</button>
+                </div>
+                <img src="https://images.unsplash.com/photo-1594035910387-fea47794261f?w=400" class="w-40 md:w-60 shadow-2xl">
+            </div>
+            
+            <div class="p-6">
+                <h3 class="text-xl font-bold uppercase mb-8 tracking-widest text-center" id="grid-title">Наши товары</h3>
+                <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-6"></div>
+            </div>
+        </section>
+
+        <section id="cart" class="page container mx-auto p-6">
+            <h2 class="text-3xl font-bold mb-8">Корзина</h2>
+            <div id="cart-items" class="space-y-8 border-t pt-6">
+                </div>
+            <div id="cart-empty" class="hidden text-center py-20 text-gray-400 italic">Ваша корзина пока пуста...</div>
+            
+            <div id="cart-summary" class="mt-10 border-t pt-6 space-y-4">
+                <div class="flex justify-between text-2xl font-bold">
+                    <span>Итого</span>
+                    <span id="cart-total">0 ₸</span>
+                </div>
+                <button onclick="showPage('checkout')" class="btn-black">Оформить заказ</button>
+            </div>
+            
+            <div class="bg-pink-100 p-3 mt-8 text-center text-xs font-bold uppercase">
+                На вашей карте лояльности +15 000 бонусов. Подробности &rarr;
+            </div>
+        </section>
+
+        <section id="checkout" class="page container mx-auto p-6">
+            <h2 class="text-3xl font-bold mb-8">Оформление заказа</h2>
+            <div class="grid lg:grid-cols-2 gap-10">
+                <div class="space-y-4">
+                    <h3 class="font-bold border-b pb-2">Детали оплаты</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" placeholder="Имя *">
+                        <input type="text" placeholder="Фамилия *">
+                    </div>
+                    <input type="text" placeholder="Страна / Регион: Казахстан" readonly class="bg-gray-50">
+                    <input type="text" placeholder="Адрес (улица, номер дома) *">
+                    <input type="text" placeholder="Населенный пункт *">
+                    <input type="text" placeholder="Почтовый индекс *">
+                    <input type="tel" placeholder="Телефон *">
+                    <input type="email" placeholder="Email *">
+                </div>
+                <div class="bg-gray-50 p-6 rounded shadow-sm h-fit">
+                    <h3 class="font-bold mb-4">Ваш заказ</h3>
+                    <div class="flex justify-between border-b pb-2 mb-4 font-bold">
+                        <span>Товар</span>
+                        <span>Подытог</span>
+                    </div>
+                    <div id="checkout-list"></div>
+                    <div class="flex justify-between font-bold text-xl mt-6 border-t pt-4">
+                        <span>Итого</span>
+                        <span id="final-total">0 ₸</span>
+                    </div>
+                    <div class="mt-6 text-xs text-gray-500 space-y-4">
+                        <p>Оплата через Halyk Bank</p>
+                        <div class="flex gap-2 items-start">
+                            <input type="checkbox" id="terms" class="mt-1">
+                            <label for="terms">Я прочитал(а) и принимаю правила и условия сайта *</label>
+                        </div>
+                    </div>
+                    <button onclick="confirmOrder()" class="btn-black mt-6">Подтвердить заказ</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="profile" class="page container mx-auto p-6">
+            <div class="max-w-md mx-auto bg-white border p-8 rounded shadow-xl">
+                <div class="flex justify-around mb-8 border-b pb-4">
+                    <button id="tab-login" onclick="toggleAuth('login')" class="font-bold border-b-2 border-black pb-2">ВХОД</button>
+                    <button id="tab-reg" onclick="toggleAuth('reg')" class="font-bold text-gray-400 pb-2">РЕГИСТРАЦИЯ</button>
+                </div>
+                
+                <div id="login-box" class="space-y-4">
+                    <input type="text" id="login-user" placeholder="Email или телефон" class="w-full">
+                    <input type="password" placeholder="Пароль" class="w-full">
+                    <button onclick="handleAuth('login')" class="btn-black">Войти</button>
+                </div>
+
+                <div id="reg-box" class="hidden space-y-4">
+                    <input type="text" id="reg-name" placeholder="Ваше имя" class="w-full">
+                    <input type="tel" id="reg-phone" placeholder="Номер телефона" class="w-full">
+                    <input type="text" placeholder="Город" class="w-full">
+                    <input type="password" id="reg-pass" placeholder="Придумайте пароль" class="w-full">
+                    <button onclick="handleAuth('reg')" class="btn-black">Создать аккаунт</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="product-modal" onclick="closeModal()">
+        <div class="bg-white p-8 max-w-2xl w-full mx-4 rounded-lg flex flex-col md:flex-row gap-8 relative" onclick="event.stopPropagation()">
+            <button onclick="closeModal()" class="absolute top-2 right-4 text-3xl">&times;</button>
+            <img id="modal-img" src="" class="w-full md:w-1/2 rounded">
+            <div class="space-y-4">
+                <h2 id="modal-name" class="text-2xl font-bold"></h2>
+                <div class="flex text-yellow-400 text-sm">
+                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i>
+                    <span class="text-gray-400 ml-2">(12 отзывов)</span>
+                </div>
+                <p id="modal-price" class="text-2xl font-bold text-red-600"></p>
+                <p class="text-sm text-gray-500">Элитный продукт для истинных ценителей красоты. Оригинал.</p>
+                <button id="modal-btn" class="btn-black">Добавить в корзину</button>
+            </div>
+        </div>
+    </div>
+
+    <a href="https://wa.me/77777777777" target="_blank" class="fixed bottom-6 right-6 bg-green-500 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-2xl text-2xl z-50">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <script>
+        const products = [
+            { id: 1, cat: 'hair', name: 'Ollin Масло д/волос Ollin 50ml', price: 5000, img: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400', new: true },
+            { id: 2, cat: 'perfume', name: 'Chanel No 5 Parfum', price: 85000, img: 'https://images.unsplash.com/photo-1543451906-0812da68e411?w=400', sale: true },
+            { id: 3, cat: 'decore', name: 'Dior Lip Glow Oil', price: 18000, img: 'https://images.unsplash.com/photo-1596462502278-27bfad450216?w=400', new: true },
+            { id: 4, cat: 'care', name: 'La Mer Moisturizer', price: 120000, img: 'https://images.unsplash.com/photo-1594465919760-441fe5908ab0?w=400' },
+            { id: 5, cat: 'perfume', name: 'Tom Ford Tobacco Vanille', price: 95000, img: 'https://images.unsplash.com/photo-1583445013765-43c20c4a07f6?w=400', sale: true },
+            { id: 6, cat: 'hair', name: 'Dyson Airwrap Long', price: 280000, img: 'https://images.unsplash.com/photo-1522338140262-f46f591261c8?w=400', new: true }
+        ];
+
+        let cart = [];
+        let favs = [];
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+        function toggleSub(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'cart') renderCart();
+            window.scrollTo(0,0);
+        }
+
+        function renderProducts(list) {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = list.map(p => `
+                <div class="group border p-4 rounded hover:shadow-lg transition cursor-pointer" onclick="openModal(${p.id})">
+                    <img src="${p.img}" class="w-full aspect-square object-cover mb-4">
+                    <h4 class="text-sm font-bold mb-2 h-10 overflow-hidden">${p.name}</h4>
+                    <p class="font-bold text-red-600">${p.price.toLocaleString()} ₸</p>
+                    <button onclick="event.stopPropagation(); addToCart(${p.id})" class="w-full bg-gray-100 py-2 mt-4 text-xs font-bold hover:bg-black hover:text-white">В КОРЗИНУ</button>
+                </div>
+            `).join('');
+        }
+
+        function openModal(id) {
+            const p = products.find(x => x.id === id);
+            document.getElementById('modal-img').src = p.img;
+            document.getElementById('modal-name').innerText = p.name;
+            document.getElementById('modal-price').innerText = p.price.toLocaleString() + ' ₸';
+            document.getElementById('modal-btn').onclick = () => addToCart(p.id);
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('product-modal').style.display = 'none'; }
+
+        function addToCart(id) {
+            const exist = cart.find(x => x.id === id);
+            if(exist) exist.qty++;
+            else cart.push({id, qty: 1});
+            updateUI();
+            closeModal();
+            alert("Товар добавлен в корзину!");
+        }
+
+        function updateUI() {
+            document.getElementById('cart-count').innerText = cart.reduce((a,b) => a + b.qty, 0);
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const summary = document.getElementById('cart-summary');
+            if(cart.length === 0) {
+                container.innerHTML = "";
+                document.getElementById('cart-empty').classList.remove('hidden');
+                summary.classList.add('hidden');
+                return;
+            }
+            document.getElementById('cart-empty').classList.add('hidden');
+            summary.classList.remove('hidden');
+
+            let total = 0;
+            container.innerHTML = cart.map((item, idx) => {
+                const p = products.find(x => x.id === item.id);
+                total += p.price * item.qty;
+                return `
+                <div class="flex flex-col space-y-4 border-b pb-6">
+                    <div class="flex items-center gap-4">
+                        <img src="${p.img}" class="w-20 h-20 object-cover">
+                        <div class="flex-1">
+                            <p class="text-xs text-gray-400">Товар:</p>
+                            <p class="font-bold">${p.name}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span>Цена:</span>
+                        <span class="font-bold">${p.price.toLocaleString()} ₸</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span>Количество:</span>
+                        <div class="flex border items-center">
+                            <button onclick="changeQty(${idx}, -1)" class="px-3 py-1">-</button>
+                            <span class="px-4 border-x">${item.qty}</span>
+                            <button onclick="changeQty(${idx}, 1)" class="px-3 py-1">+</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span>Подытог:</span>
+                        <span class="font-bold">${(p.price * item.qty).toLocaleString()} ₸</span>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('cart-total').innerText = total.toLocaleString() + ' ₸';
+            document.getElementById('final-total').innerText = total.toLocaleString() + ' ₸';
+            
+            // Checkout list update
+            document.getElementById('checkout-list').innerHTML = cart.map(item => {
+                const p = products.find(x => x.id === item.id);
+                return `<div class="flex justify-between text-sm mb-2">
+                    <span class="text-gray-600">${p.name} × ${item.qty}</span>
+                    <span>${(p.price * item.qty).toLocaleString()} ₸</span>
+                </div>`;
+            }).join('');
+        }
+
+        function changeQty(idx, val) {
+            cart[idx].qty += val;
+            if(cart[idx].qty < 1) cart.splice(idx, 1);
+            renderCart();
+            updateUI();
+        }
+
+        function searchProducts() {
+            const q = document.getElementById('main-search').value.toLowerCase();
+            const filtered = products.filter(p => p.name.toLowerCase().includes(q));
+            renderProducts(filtered);
+            showPage('home');
+            document.getElementById('grid-title').innerText = "Результаты поиска";
+        }
+
+        function filterCategory(cat) {
+            let list = products;
+            if(cat === 'perfume') list = products.filter(p => p.cat === 'perfume');
+            else if(cat === 'decore') list = products.filter(p => p.cat === 'decore');
+            else if(cat === 'care') list = products.filter(p => p.cat === 'care');
+            else if(cat === 'hair') list = products.filter(p => p.cat === 'hair');
+            else if(cat === 'new') list = products.filter(p => p.new);
+            else if(cat === 'sale') list = products.filter(p => p.sale);
+            
+            renderProducts(list);
+            showPage('home');
+            document.getElementById('grid-title').innerText = cat === 'all' ? "Все товары" : "Категория: " + cat;
+        }
+
+        function toggleAuth(type) {
+            document.getElementById('login-box').classList.toggle('hidden', type === 'reg');
+            document.getElementById('reg-box').classList.toggle('hidden', type === 'login');
+            document.getElementById('tab-login').classList.toggle('border-black', type === 'login');
+            document.getElementById('tab-login').classList.toggle('text-gray-400', type === 'reg');
+            document.getElementById('tab-reg').classList.toggle('border-black', type === 'reg');
+            document.getElementById('tab-reg').classList.toggle('text-gray-400', type === 'login');
+        }
+
+        function handleAuth(type) {
+            if(type === 'reg') {
+                const name = document.getElementById('reg-name').value;
+                if(!name) return alert("Введите имя!");
+                alert(`Поздравляем, ${name}! Аккаунт успешно создан.`);
+            } else {
+                alert("Вы успешно вошли в систему!");
+            }
+            showPage('home');
+        }
+
+        function confirmOrder() {
+            if(!document.getElementById('terms').checked) return alert("Примите правила сайта!");
+            alert("Заказ принят! Спасибо за покупку.");
+            cart = [];
+            updateUI();
+            showPage('home');
+        }
+
+        window.onload = () => renderProducts(products);
+    </script>
+</body>
+</html>
